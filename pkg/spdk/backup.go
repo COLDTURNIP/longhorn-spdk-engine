@@ -92,7 +92,7 @@ func NewBackup(spdkClient *spdkclient.Client, backupName, volumeName, snapshotNa
 		replicaAddress = replica.GetAddress()
 	}
 
-	podIP, err := commonnet.GetIPForPodByNetworkAndFamily(ipFamily)
+	podIP, err := backupGetIPForPod(ipFamily)
 	if err != nil {
 		return nil, err
 	}

@@ -52,6 +52,7 @@ var (
 	}
 	backupExposeSnapshotLvolBdev = exposeSnapshotLvolBdev
 	backupStopExposeBdev         = func(cli *spdkclient.Client, nqn string) error { return cli.StopExposeBdev(nqn) }
+	backupGetIPForPod            = commonnet.GetIPForPodByNetworkAndFamily
 
 	restoreExposeSnapshotLvolBdev = exposeSnapshotLvolBdev
 	restoreStopExposeBdev         = func(cli *spdkclient.Client, nqn string) error { return cli.StopExposeBdev(nqn) }

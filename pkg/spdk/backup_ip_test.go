@@ -1,6 +1,7 @@
 package spdk
 
 import (
+	"errors"
 	"testing"
 
 	commonbitmap "github.com/longhorn/go-common-libs/bitmap"
@@ -8,12 +9,15 @@ import (
 )
 
 func TestNewBackupUsesConfiguredIPFamilyForPodAddress(t *testing.T) {
+	errNoIPv6 := errors.New("no usable IPv6 address")
+
 	tests := []struct {
-		name    string
-		podIP   string
-		replica *Replica
-		wantIP  string
-		wantErr bool
+		name     string
+		podIP    string
+		podIPErr error
+		replica  *Replica
+		wantIP   string
+		wantErr  bool
 	}{
 		{
 			name:   "without replica",
@@ -31,15 +35,25 @@ func TestNewBackupUsesConfiguredIPFamilyForPodAddress(t *testing.T) {
 			wantIP: "2001:db8::1",
 		},
 		{
-			name:    "without IPv6 address does not fall back to IPv4",
-			podIP:   "198.51.100.1",
-			wantErr: true,
+			name:     "pod IP selection error is returned",
+			podIPErr: errNoIPv6,
+			wantErr:  true,
 		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			t.Setenv(commonnet.EnvPodIP, test.podIP)
+			// Stub the pod IP selector so that the result does not depend on
+			// the network interfaces of the host, such as lhnet1.
+			origBackupGetIPForPod := backupGetIPForPod
+			t.Cleanup(func() {
+				backupGetIPForPod = origBackupGetIPForPod
+			})
+			var gotFamilies []commonnet.IPFamily
+			backupGetIPForPod = func(family commonnet.IPFamily) (string, error) {
+				gotFamilies = append(gotFamilies, family)
+				return test.podIP, test.podIPErr
+			}
 
 			portAllocator, err := commonbitmap.NewBitmap(1000, 1000)
 			if err != nil {
@@ -48,9 +62,14 @@ func TestNewBackupUsesConfiguredIPFamilyForPodAddress(t *testing.T) {
 
 			backup, err := NewBackup(nil, "backup", "volume", "snapshot", commonnet.IPFamilyIPv6,
 				test.replica, portAllocator, nil)
+
+			if len(gotFamilies) != 1 || gotFamilies[0] != commonnet.IPFamilyIPv6 {
+				t.Fatalf("pod IP selector families = %v, want [%v]", gotFamilies, commonnet.IPFamilyIPv6)
+			}
+
 			if test.wantErr {
-				if err == nil {
-					t.Fatal("NewBackup() succeeded, want an error when IPv6 is unavailable")
+				if !errors.Is(err, test.podIPErr) {
+					t.Fatalf("NewBackup() error = %v, want %v", err, test.podIPErr)
 				}
 				return
 			}
