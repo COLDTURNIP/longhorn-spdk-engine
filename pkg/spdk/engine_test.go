@@ -3,7 +3,10 @@ package spdk
 import (
 	. "gopkg.in/check.v1"
 
+	commonnet "github.com/longhorn/go-common-libs/net"
 	spdktypes "github.com/longhorn/go-spdk-helper/pkg/spdk/types"
+
+	"github.com/longhorn/longhorn-spdk-engine/pkg/types"
 )
 
 // A re-created target must not reuse the controller ID of the stale controller a host
@@ -332,3 +335,14 @@ func (s *TestSuite) TestGetExposedPort(c *C) {
 // 		// c.Assert(testCase.engine.NvmeTcpFrontend.StandbyTargetPort, Equals, testCase.expectedStandbyTargetPort, Commentf("Test case '%s': unexpected standby target port", testCase.name))
 // 	}
 // }
+
+// TestNewEngine makes sure that newEngine keeps the IP family that the server
+// gives.
+func (s *TestSuite) TestNewEngine(c *C) {
+	serverFamily := commonnet.IPFamilyIPv6
+	updateCh := make(chan interface{}, 1)
+
+	engine := newEngine("engine", "volume", types.FrontendEmpty, 1, updateCh, 0, serverFamily, nil)
+
+	c.Assert(engine.ipFamily, Equals, serverFamily, Commentf("unexpected engine family"))
+}
