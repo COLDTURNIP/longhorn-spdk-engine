@@ -43,7 +43,8 @@ type Server struct {
 	// It controls the address-family selection of the engines, replicas,
 	// shards, and shard groups that this server creates, and the family
 	// check of engine frontend target addresses. Backing images do not use
-	// it: they always use the unspecified family.
+	// it: they always use the unspecified family, because V2 backing images
+	// are no longer maintained (longhorn/longhorn#12237).
 	ipFamily commonnet.IPFamily
 
 	// replicaMapGen is bumped (under Lock) every time replicaMap is mutated
