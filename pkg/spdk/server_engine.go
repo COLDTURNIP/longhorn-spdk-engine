@@ -856,7 +856,7 @@ func (s *Server) registerRestoreFrontend(e *Engine, volumeName string, specSize 
 	// would block both senders permanently. The buffer absorbs both sends and
 	// the channel is GC'd with tempEF.
 	throwawayUpdateCh := make(chan interface{}, 2)
-	tempEF := newEngineFrontend(
+	tempEF := NewEngineFrontend(
 		e.Name+"-restore",
 		e.Name,
 		volumeName,
@@ -864,7 +864,6 @@ func (s *Server) registerRestoreFrontend(e *Engine, volumeName string, specSize 
 		specSize,
 		types.DefaultUblkQueueDepth,
 		types.DefaultUblkNumberOfQueue,
-		s.ipFamily,
 		throwawayUpdateCh,
 		s.newServiceClient,
 	)

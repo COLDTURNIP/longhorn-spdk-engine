@@ -291,17 +291,15 @@ func (s *Server) EngineFrontendCreate(ctx context.Context, req *spdkrpc.EngineFr
 	// the pod IP.
 	if targetAddress == "" {
 		podIP, ipErr := commonnet.GetIPForPodByNetworkAndFamily(s.ipFamily)
-		if ipErr != nil && s.ipFamily != commonnet.IPFamilyUnspecified {
+		if ipErr != nil {
 			return nil, grpcstatus.Errorf(grpccodes.Internal, "failed to resolve local IP for engine frontend %s: %v", req.Name, ipErr)
 		}
 		if podIP != "" {
 			targetAddress = net.JoinHostPort(podIP, strconv.Itoa(types.SPDKServicePort))
 		}
 	}
-	if s.ipFamily != commonnet.IPFamilyUnspecified {
-		if familyErr := validatePersistedAddressFamily(targetAddress, s.ipFamily); familyErr != nil {
-			return nil, grpcstatus.Errorf(grpccodes.InvalidArgument, "invalid target address %v: %v", targetAddress, familyErr)
-		}
+	if familyErr := validateAddressFamily(targetAddress, s.ipFamily); familyErr != nil {
+		return nil, grpcstatus.Errorf(grpccodes.InvalidArgument, "invalid target address %v: %v", targetAddress, familyErr)
 	}
 	// Validate the address format. ef.Create() would reject this with a hard
 	// error (ErrEngineFrontendCreateInvalidArgument), but at that point we
@@ -353,11 +351,10 @@ func (s *Server) EngineFrontendCreate(ctx context.Context, req *spdkrpc.EngineFr
 		}
 	}
 
-	ef := newEngineFrontend(req.Name, req.EngineName, req.VolumeName, req.Frontend, req.SpecSize,
-		req.UblkQueueDepth, req.UblkNumberOfQueue, s.ipFamily,
-		s.updateChs[types.InstanceTypeEngineFrontend], s.newServiceClient)
-	ef.metadataDir = s.metadataDir
+	ef := NewEngineFrontend(req.Name, req.EngineName, req.VolumeName, req.Frontend, req.SpecSize,
+		req.UblkQueueDepth, req.UblkNumberOfQueue, s.updateChs[types.InstanceTypeEngineFrontend], s.newServiceClient)
 	ef.NvmeTcpFrontend.NrIoQueues = req.NvmeTcpNrIoQueues
+	ef.metadataDir = s.metadataDir
 
 	s.Unlock()
 

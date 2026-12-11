@@ -57,7 +57,7 @@ var (
 	restoreExposeSnapshotLvolBdev = exposeSnapshotLvolBdev
 	restoreStopExposeBdev         = func(cli *spdkclient.Client, nqn string) error { return cli.StopExposeBdev(nqn) }
 
-	backingImageGetIPForPod = func() (string, error) { return commonnet.GetIPForPodByNetworkAndFamily(commonnet.IPFamilyUnspecified) }
+	backingImageGetIPForPod = commonnet.GetPreferredPodIP
 	backingImageNewExecutor = func(hostProc string) (*commonns.Executor, error) {
 		return helperutil.NewExecutor(hostProc)
 	}
@@ -77,6 +77,10 @@ var (
 	}
 	expansionReplicaExpand = func(cli *lhclient.SPDKClient, name string, size uint64) error {
 		return cli.ReplicaExpand(name, size)
+	}
+
+	serverBdevLvolGetLvstore = func(cli *spdkclient.Client, lvsName, uuid string) ([]spdktypes.LvstoreInfo, error) {
+		return cli.BdevLvolGetLvstore(lvsName, uuid)
 	}
 	expansionBdevRaidGet = func(cli *spdkclient.Client, name string) ([]spdktypes.BdevInfo, error) {
 		return cli.BdevRaidGet(name, 0)

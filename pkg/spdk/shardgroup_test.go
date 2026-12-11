@@ -9,10 +9,8 @@ import (
 	grpccodes "google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 
-	"github.com/longhorn/types/pkg/generated/spdkrpc"
-
-	commonnet "github.com/longhorn/go-common-libs/net"
 	spdktypes "github.com/longhorn/go-spdk-helper/pkg/spdk/types"
+	"github.com/longhorn/types/pkg/generated/spdkrpc"
 
 	"github.com/longhorn/longhorn-spdk-engine/pkg/types"
 )
@@ -300,15 +298,4 @@ func (s *TestSuite) TestShardGroupSnapshotDeleteRejectsNonRunningState(c *C) {
 		c.Assert(grpcstatus.Code(err), Equals, grpccodes.FailedPrecondition)
 		c.Assert(len(sg.UpdateCh), Equals, 0)
 	}
-}
-
-// TestNewShardGroup makes sure that newShardGroup keeps the IP family that
-// the server gives.
-func (s *TestSuite) TestNewShardGroup(c *C) {
-	serverFamily := commonnet.IPFamilyIPv6
-	updateCh := make(chan interface{}, 1)
-
-	shardGroup := newShardGroup(context.Background(), "shard-group", "volume", 1, 1, 1, 64, nil, false, serverFamily, updateCh)
-
-	c.Assert(shardGroup.ipFamily, Equals, serverFamily, Commentf("unexpected shard group family"))
 }

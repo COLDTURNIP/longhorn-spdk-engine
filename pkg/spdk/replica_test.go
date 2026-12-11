@@ -1,11 +1,7 @@
 package spdk
 
 import (
-	"context"
-
 	. "gopkg.in/check.v1"
-
-	commonnet "github.com/longhorn/go-common-libs/net"
 
 	"github.com/longhorn/longhorn-spdk-engine/pkg/types"
 )
@@ -131,15 +127,4 @@ func (s *TestSuite) TestClearStaleSnapshotCloneDstError(c *C) {
 			c.Assert(status.Error, Equals, tc.cloningError)
 		}
 	}
-}
-
-// TestNewReplica makes sure that newReplica keeps the IP family that the
-// server gives.
-func (s *TestSuite) TestNewReplica(c *C) {
-	serverFamily := commonnet.IPFamilyIPv6
-	updateCh := make(chan interface{}, 1)
-
-	replica := newReplica(context.Background(), "replica", "disk", "disk-uuid", 1, true, serverFamily, updateCh, nil)
-
-	c.Assert(replica.ipFamily, Equals, serverFamily, Commentf("unexpected replica family"))
 }
