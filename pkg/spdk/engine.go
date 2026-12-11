@@ -121,14 +121,14 @@ type Engine struct {
 	ctx       context.Context
 	cancelCtx context.CancelFunc
 
-	ipFamily commonnet.IPFamily
-	restore  *EngineRestore
+	restore *EngineRestore
 
 	Name       string
 	VolumeName string
 	SpecSize   uint64
 	ActualSize uint64
 	Frontend   string
+	ipFamily   commonnet.IPFamily
 
 	ctrlrLossTimeout     int
 	fastIOFailTimeoutSec int
@@ -209,12 +209,13 @@ func newEngine(engineName, volumeName, frontend string, specSize uint64, engineU
 	ctx, cancelCtx := context.WithCancel(context.Background())
 
 	e := &Engine{
-		ctx:        ctx,
-		cancelCtx:  cancelCtx,
-		ipFamily:   ipFamily,
+		ctx:       ctx,
+		cancelCtx: cancelCtx,
+
 		Name:       engineName,
 		VolumeName: volumeName,
 		Frontend:   frontend,
+		ipFamily:   ipFamily,
 		SpecSize:   specSize,
 
 		// TODO: support user-defined values

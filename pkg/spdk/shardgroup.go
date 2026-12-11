@@ -171,8 +171,9 @@ func newShardGroup(ctx context.Context, name, volumeName string, specSize uint64
 	headLvolName := volumeName
 
 	return &ShardGroup{
-		ctx:        ctx,
-		ipFamily:   ipFamily,
+		ctx:      ctx,
+		ipFamily: ipFamily,
+
 		Name:       name,
 		VolumeName: volumeName,
 

@@ -56,6 +56,7 @@ type Replica struct {
 
 	ctx      context.Context
 	ipFamily commonnet.IPFamily
+
 	// Head should be the only writable lvol in the regular Replica lvol chain/map.
 	// And it is the last entry of ActiveChain if it is not nil.
 	Head *Lvol
@@ -327,11 +328,12 @@ func newReplica(ctx context.Context, replicaName, lvsName, lvsUUID string, specS
 	return &Replica{
 		ctx:      ctx,
 		ipFamily: ipFamily,
-		Name:     replicaName,
-		Alias:    spdktypes.GetLvolAlias(lvsName, replicaName),
-		LvsName:  lvsName,
-		LvsUUID:  lvsUUID,
-		Nqn:      helpertypes.GetNQN(replicaName),
+
+		Name:    replicaName,
+		Alias:   spdktypes.GetLvolAlias(lvsName, replicaName),
+		LvsName: lvsName,
+		LvsUUID: lvsUUID,
+		Nqn:     helpertypes.GetNQN(replicaName),
 
 		SpecSize: roundedSpecSize,
 		State:    types.InstanceStatePending,
