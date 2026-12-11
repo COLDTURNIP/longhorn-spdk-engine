@@ -78,10 +78,6 @@ var (
 	expansionReplicaExpand = func(cli *lhclient.SPDKClient, name string, size uint64) error {
 		return cli.ReplicaExpand(name, size)
 	}
-
-	serverBdevLvolGetLvstore = func(cli *spdkclient.Client, lvsName, uuid string) ([]spdktypes.LvstoreInfo, error) {
-		return cli.BdevLvolGetLvstore(lvsName, uuid)
-	}
 	expansionBdevRaidGet = func(cli *spdkclient.Client, name string) ([]spdktypes.BdevInfo, error) {
 		return cli.BdevRaidGet(name, 0)
 	}
@@ -93,6 +89,10 @@ var (
 	}
 	expansionBdevRaidResize = func(cli *spdkclient.Client, name string, expectedSizeInMib uint64) (spdktypes.BdevRaidResizeResponse, error) {
 		return cli.BdevRaidResize(name, expectedSizeInMib)
+	}
+
+	serverBdevLvolGetLvstore = func(cli *spdkclient.Client, lvsName, uuid string) ([]spdktypes.LvstoreInfo, error) {
+		return cli.BdevLvolGetLvstore(lvsName, uuid)
 	}
 )
 
