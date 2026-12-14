@@ -80,11 +80,7 @@ func GetShardName(volumeName string, slotIndex uint32) string {
 	return fmt.Sprintf("%s-%d", volumeName, slotIndex)
 }
 
-func NewShard(volumeName string, slotIndex uint32, lvsName, lvsUUID string, sizeBytes uint64, updateCh chan interface{}) *Shard {
-	return newShard(volumeName, slotIndex, lvsName, lvsUUID, sizeBytes, commonnet.IPFamilyUnspecified, updateCh)
-}
-
-func newShard(volumeName string, slotIndex uint32, lvsName, lvsUUID string, sizeBytes uint64, ipFamily commonnet.IPFamily, updateCh chan interface{}) *Shard {
+func NewShard(volumeName string, slotIndex uint32, lvsName, lvsUUID string, sizeBytes uint64, ipFamily commonnet.IPFamily, updateCh chan interface{}) *Shard {
 	name := GetShardName(volumeName, slotIndex)
 	lvolName := GetShardLvolName(volumeName, slotIndex)
 

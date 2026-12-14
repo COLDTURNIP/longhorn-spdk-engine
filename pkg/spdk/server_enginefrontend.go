@@ -294,11 +294,8 @@ func (s *Server) EngineFrontendCreate(ctx context.Context, req *spdkrpc.EngineFr
 		if ipErr != nil {
 			return nil, grpcstatus.Errorf(grpccodes.Internal, "failed to resolve local IP for engine frontend %s: %v", req.Name, ipErr)
 		}
-		if podIP != "" {
-			targetAddress = net.JoinHostPort(podIP, strconv.Itoa(types.SPDKServicePort))
-		}
-	}
-	if familyErr := validateAddressFamily(targetAddress, s.ipFamily); familyErr != nil {
+		targetAddress = net.JoinHostPort(podIP, strconv.Itoa(types.SPDKServicePort))
+	} else if familyErr := validateAddressFamily(targetAddress, s.ipFamily); familyErr != nil {
 		return nil, grpcstatus.Errorf(grpccodes.InvalidArgument, "invalid target address %v: %v", targetAddress, familyErr)
 	}
 	// Validate the address format. ef.Create() would reject this with a hard

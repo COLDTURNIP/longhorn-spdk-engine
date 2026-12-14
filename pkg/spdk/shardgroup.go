@@ -145,14 +145,8 @@ func GetShardGroupLvsName(volumeName string) string {
 // torn in-band unmap bitmap on a recreate.
 func NewShardGroup(ctx context.Context, name, volumeName string, specSize uint64,
 	dataChunks, parityChunks, stripSizeKb uint32, shards map[string]*ShardEndpoint,
-	salvageRequested bool, updateCh chan interface{}) *ShardGroup {
-	return newShardGroup(ctx, name, volumeName, specSize, dataChunks, parityChunks, stripSizeKb, shards,
-		salvageRequested, commonnet.IPFamilyUnspecified, updateCh)
-}
-
-func newShardGroup(ctx context.Context, name, volumeName string, specSize uint64,
-	dataChunks, parityChunks, stripSizeKb uint32, shards map[string]*ShardEndpoint,
 	salvageRequested bool, ipFamily commonnet.IPFamily, updateCh chan interface{}) *ShardGroup {
+
 	log := logrus.StandardLogger().WithFields(logrus.Fields{
 		"shardGroupName": name,
 		"volumeName":     volumeName,

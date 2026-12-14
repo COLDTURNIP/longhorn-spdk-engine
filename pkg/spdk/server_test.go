@@ -3,6 +3,9 @@ package spdk
 import (
 	"context"
 	"os"
+	"strings"
+
+	"github.com/sirupsen/logrus"
 
 	. "gopkg.in/check.v1"
 
@@ -97,8 +100,8 @@ func (s *TestSuite) TestNewReplicaUsesServerIPFamily(c *C) {
 		ctx:        context.Background(),
 		ipFamily:   serverFamily,
 		replicaMap: map[string]*Replica{},
-		updateChs: map[types.InstanceType]chan interface{}{
-			types.InstanceTypeReplica: make(chan interface{}, 1),
+		updateChs: map[types.InstanceType]chan any{
+			types.InstanceTypeReplica: make(chan any, 1),
 		},
 	}
 
@@ -115,8 +118,7 @@ func (s *TestSuite) TestNewReplicaUsesServerIPFamily(c *C) {
 
 // TestAddUncachedLvolObjects makes sure that the verify loop gives the
 // server's IP family to the replicas and shards that it creates from lvols
-// with no cache record. The public NewReplica and NewShard constructors use
-// the unspecified family, so this test fails if the loop calls them.
+// with no cache record.
 func (s *TestSuite) TestAddUncachedLvolObjects(c *C) {
 	serverFamily := commonnet.IPFamilyIPv6
 	const (
@@ -152,9 +154,9 @@ func (s *TestSuite) TestAddUncachedLvolObjects(c *C) {
 	server := &Server{
 		ctx:      context.Background(),
 		ipFamily: serverFamily,
-		updateChs: map[types.InstanceType]chan interface{}{
-			types.InstanceTypeReplica: make(chan interface{}, 1),
-			types.InstanceTypeShard:   make(chan interface{}, 1),
+		updateChs: map[types.InstanceType]chan any{
+			types.InstanceTypeReplica: make(chan any, 1),
+			types.InstanceTypeShard:   make(chan any, 1),
 		},
 	}
 	// spdkClient stays nil: replica and shard lvols must not cause SPDK calls.
@@ -179,4 +181,110 @@ func (s *TestSuite) TestAddUncachedLvolObjects(c *C) {
 	c.Assert(shard.ipFamily, Equals, serverFamily, Commentf("unexpected rebuilt shard family"))
 	c.Assert(state.shardMapForSync[shardName] == shard, Equals, true,
 		Commentf("shard %q is not in shardMapForSync", shardName))
+}
+
+// warningRecorder records the messages of the logrus warnings.
+type warningRecorder struct {
+	messages []string
+}
+
+func (h *warningRecorder) Levels() []logrus.Level {
+	return []logrus.Level{logrus.WarnLevel}
+}
+
+func (h *warningRecorder) Fire(entry *logrus.Entry) error {
+	h.messages = append(h.messages, entry.Message)
+	return nil
+}
+
+// TestRecoverEngineFrontendsIPFamily persists an NVMe-oF engine frontend
+// record and recovers it with recoverEngineFrontends. A target or path
+// address of the other family only causes a warning: the recovery keeps the
+// persisted target address, and the frontend becomes running.
+func (s *TestSuite) TestRecoverEngineFrontendsIPFamily(c *C) {
+	testCases := map[string]struct {
+		serverFamily commonnet.IPFamily
+		targetIP     string
+		pathIP       string
+		wantWarnings []string
+	}{
+		"same-family addresses cause no warning": {
+			serverFamily: commonnet.IPFamilyIPv4,
+			targetIP:     "192.0.2.20",
+			pathIP:       "192.0.2.21",
+		},
+		"other-family target and path addresses cause warnings": {
+			serverFamily: commonnet.IPFamilyIPv4,
+			targetIP:     "2001:db8::20",
+			pathIP:       "2001:db8::21",
+			wantWarnings: []string{
+				`persisted target address "2001:db8::20"`,
+				`persisted path address "2001:db8::21"`,
+			},
+		},
+		"other-family target address causes one warning": {
+			serverFamily: commonnet.IPFamilyIPv4,
+			targetIP:     "2001:db8::20",
+			pathIP:       "192.0.2.21",
+			wantWarnings: []string{
+				`persisted target address "2001:db8::20"`,
+			},
+		},
+		"other-family path address causes one warning": {
+			serverFamily: commonnet.IPFamilyIPv4,
+			targetIP:     "192.0.2.20",
+			pathIP:       "2001:db8::21",
+			wantWarnings: []string{
+				`persisted path address "2001:db8::21"`,
+			},
+		},
+	}
+
+	for name, tc := range testCases {
+		comment := Commentf("test case: %s", name)
+
+		metadataDir := c.MkDir()
+		record := NewEngineFrontend("ef-a", "engine-a", "vol-a", types.FrontendSPDKTCPNvmf, 1<<20, 0, 0, make(chan any, 1), nil)
+		record.NvmeTcpFrontend.TargetIP = tc.targetIP
+		record.NvmeTcpFrontend.TargetPort = 20001
+		record.NvmeTCPPathMap = map[string]*NvmeTCPPath{
+			getNvmeTCPPathAddress(tc.pathIP, 20002): {
+				TargetIP:   tc.pathIP,
+				TargetPort: 20002,
+				EngineName: "engine-b",
+			},
+		}
+		c.Assert(saveEngineFrontendRecord(metadataDir, record), IsNil, comment)
+
+		srv := &Server{
+			ipFamily:          tc.serverFamily,
+			metadataDir:       metadataDir,
+			engineFrontendMap: map[string]*EngineFrontend{},
+			volumeHostLocks:   map[string]*volumeHostLockEntry{},
+			updateChs: map[types.InstanceType]chan any{
+				types.InstanceTypeEngineFrontend: make(chan any, 10),
+			},
+		}
+
+		recorder := &warningRecorder{}
+		logger := logrus.StandardLogger()
+		func() {
+			origHooks := logger.ReplaceHooks(logrus.LevelHooks{})
+			defer logger.ReplaceHooks(origHooks)
+			logger.AddHook(recorder)
+			srv.recoverEngineFrontends(context.Background())
+		}()
+
+		c.Assert(len(recorder.messages), Equals, len(tc.wantWarnings), Commentf("test case: %s: warnings %q", name, recorder.messages))
+		for i, want := range tc.wantWarnings {
+			c.Assert(strings.Contains(recorder.messages[i], want), Equals, true,
+				Commentf("test case: %s: warning %q does not contain %q", name, recorder.messages[i], want))
+		}
+
+		ef := srv.engineFrontendMap["ef-a"]
+		c.Assert(ef, NotNil, comment)
+		c.Assert(ef.State, Equals, types.InstanceState(types.InstanceStateRunning), comment)
+		c.Assert(ef.EngineIP, Equals, tc.targetIP, comment)
+		c.Assert(ef.NvmeTcpFrontend.TargetIP, Equals, tc.targetIP, comment)
+	}
 }

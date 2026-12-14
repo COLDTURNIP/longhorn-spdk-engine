@@ -20,7 +20,7 @@ import (
 // allocator. A UUID is set to stand in for the on-disk lvol that detach must
 // preserve.
 func newDetachableShard(updateCh chan interface{}, state lhtypes.InstanceState) *Shard {
-	shard := NewShard("vol-a", 0, "lvs-a", "lvs-uuid-a", 100*1024*1024, updateCh)
+	shard := NewShard("vol-a", 0, "lvs-a", "lvs-uuid-a", 100*1024*1024, commonnet.IPFamilyUnspecified, updateCh)
 	shard.State = state
 	shard.UUID = "uuid-a"
 	return shard
@@ -55,7 +55,7 @@ func (s *TestSuite) TestGetOrCreateShardReuseAcceptsUnalignedSize(c *C) {
 	// There is no live SPDK here, so seed shardMap directly with NewShard
 	// (which rounds the size up to MiB). The next call then only runs the
 	// reuse check.
-	first := NewShard(req.VolumeName, req.SlotIndex, req.LvsName, req.LvsUuid, req.SizeBytes, srv.updateChs[lhtypes.InstanceTypeShard])
+	first := NewShard(req.VolumeName, req.SlotIndex, req.LvsName, req.LvsUuid, req.SizeBytes, commonnet.IPFamilyUnspecified, srv.updateChs[lhtypes.InstanceTypeShard])
 	srv.shardMap[first.Name] = first
 
 	// The same unaligned size must reuse the cached shard, not fail.
@@ -78,7 +78,7 @@ func (s *TestSuite) TestGetOrCreateShardReuseRejectsDifferentSize(c *C) {
 		},
 	}
 
-	first := NewShard("vol-a", 0, "lvs-a", "lvs-uuid-a", 100*1024*1024, srv.updateChs[lhtypes.InstanceTypeShard])
+	first := NewShard("vol-a", 0, "lvs-a", "lvs-uuid-a", 100*1024*1024, commonnet.IPFamilyUnspecified, srv.updateChs[lhtypes.InstanceTypeShard])
 	srv.shardMap[first.Name] = first
 
 	req := &spdkrpc.ShardCreateRequest{
@@ -183,8 +183,8 @@ func (s *TestSuite) TestGetOrCreateShardUsesServerIPFamily(c *C) {
 	srv := &Server{
 		ipFamily: serverFamily,
 		shardMap: map[string]*Shard{},
-		updateChs: map[lhtypes.InstanceType]chan interface{}{
-			lhtypes.InstanceTypeShard: make(chan interface{}, 1),
+		updateChs: map[lhtypes.InstanceType]chan any{
+			lhtypes.InstanceTypeShard: make(chan any, 1),
 		},
 	}
 

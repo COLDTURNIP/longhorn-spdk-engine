@@ -41,10 +41,12 @@ type Server struct {
 
 	// ipFamily is immutable for the lifetime of the InstanceManager process.
 	// It controls the address-family selection of the engines, replicas,
-	// shards, and shard groups that this server creates, and the family
-	// check of engine frontend target addresses. Backing images do not use
-	// it: they always use the unspecified family, because V2 backing images
-	// are no longer maintained (longhorn/longhorn#12237).
+	// shards, shard groups, and backups that this server creates, and of the
+	// local engine frontend address: the callback address of a replica add
+	// and the fallback target address of a create without a target. It also
+	// controls the family check of engine frontend target addresses. Backing
+	// images do not use it: they always use the unspecified family, because
+	// V2 backing images are no longer maintained (longhorn/longhorn#12237).
 	ipFamily commonnet.IPFamily
 
 	// replicaMapGen is bumped (under Lock) every time replicaMap is mutated
@@ -547,11 +549,9 @@ func (s *Server) rebuildCachedLvolObjects(state *verifyState) error {
 	return nil
 }
 
-// addUncachedLvolObjects creates the cache records of the lvol bdevs in
-// bdevLvolMap that have no record in state yet: replicas, shards, and backing
-// images. lvsUUIDNameMap maps an lvstore UUID to its name. The caller reads
-// both maps from SPDK, so this function can be tested without an SPDK socket.
-// Only backing image lvols use state.spdkClient here.
+// addUncachedLvolObjects adds cache records for the replica, shard, and backing
+// image lvols in bdevLvolMap that state does not have yet. Only the backing
+// image records use state.spdkClient.
 func (s *Server) addUncachedLvolObjects(state *verifyState, bdevLvolMap map[string]*spdktypes.BdevInfo, lvsUUIDNameMap map[string]string) {
 	// Detect if the lvol bdev is an uncached replica or backing image.
 	for lvolName, bdevLvol := range bdevLvolMap {
@@ -623,15 +623,13 @@ func (s *Server) addUncachedLvolObjects(state *verifyState, bdevLvolMap map[stri
 			lvsUUID := bdevLvol.DriverSpecific.Lvol.LvolStoreUUID
 			specSize := bdevLvol.NumBlocks * uint64(bdevLvol.BlockSize)
 			actualSize := bdevLvol.DriverSpecific.Lvol.NumAllocatedClusters * uint64(defaultClusterSize)
-			state.replicaMap[lvolName] = newReplica(s.ctx, lvolName, lvsUUIDNameMap[lvsUUID], lvsUUID, specSize, true,
-				s.ipFamily, s.updateChs[types.InstanceTypeReplica], s.newServiceClient)
+			state.replicaMap[lvolName] = NewReplica(s.ctx, lvolName, lvsUUIDNameMap[lvsUUID], lvsUUID, specSize, true, s.ipFamily, s.updateChs[types.InstanceTypeReplica], s.newServiceClient)
 			state.replicaMapForSync[lvolName] = state.replicaMap[lvolName]
 			logrus.Infof("Detected one possible existing replica %s(%s) with disk %s(%s), spec size %d, actual size %d", bdevLvol.Aliases[0], bdevLvol.UUID, lvsUUIDNameMap[lvsUUID], lvsUUID, specSize, actualSize)
 		} else if volumeName, slotIndex, err := ParseShardLvolName(lvolName); err == nil {
 			lvsUUID := bdevLvol.DriverSpecific.Lvol.LvolStoreUUID
 			specSize := bdevLvol.NumBlocks * uint64(bdevLvol.BlockSize)
-			shard := newShard(volumeName, slotIndex, lvsUUIDNameMap[lvsUUID], lvsUUID, specSize, s.ipFamily,
-				s.updateChs[types.InstanceTypeShard])
+			shard := NewShard(volumeName, slotIndex, lvsUUIDNameMap[lvsUUID], lvsUUID, specSize, s.ipFamily, s.updateChs[types.InstanceTypeShard])
 			shard.UUID = bdevLvol.UUID
 			// Key by the external shard name (matches what clients send via
 			// Name); the on-disk lvolName is preserved on shard.LvolName.
@@ -817,8 +815,7 @@ func (s *Server) newReplica(req *spdkrpc.ReplicaCreateRequest) (*Replica, error)
 	if !exists {
 		return nil, fmt.Errorf("lvstore %v(%v) does not exist for replica %v creation", req.LvsName, req.LvsUuid, req.Name)
 	}
-	return newReplica(s.ctx, req.Name, req.LvsName, req.LvsUuid, req.SpecSize, true, s.ipFamily,
-		s.updateChs[types.InstanceTypeReplica], s.newServiceClient), nil
+	return NewReplica(s.ctx, req.Name, req.LvsName, req.LvsUuid, req.SpecSize, true, s.ipFamily, s.updateChs[types.InstanceTypeReplica], s.newServiceClient), nil
 }
 
 func (s *Server) getBackingImage(backingImageName, lvsUUID string) (backingImage *BackingImage, err error) {

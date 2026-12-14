@@ -21,7 +21,7 @@ const (
 func newShardGroupReuseFixture(state lhtypes.InstanceState) (*Server, *ShardGroup) {
 	updateCh := make(chan interface{}, 1)
 	sg := NewShardGroup(context.Background(), "vol-a", "vol-a", testCachedSpecSize,
-		2, 1, 64, map[string]*ShardEndpoint{}, false, updateCh)
+		2, 1, 64, map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, updateCh)
 	sg.State = state
 
 	srv := &Server{
@@ -95,8 +95,8 @@ func (s *TestSuite) TestGetOrCreateShardGroupUsesServerIPFamily(c *C) {
 		ctx:           context.Background(),
 		ipFamily:      serverFamily,
 		shardGroupMap: map[string]*ShardGroup{},
-		updateChs: map[lhtypes.InstanceType]chan interface{}{
-			lhtypes.InstanceTypeShardGroup: make(chan interface{}, 1),
+		updateChs: map[lhtypes.InstanceType]chan any{
+			lhtypes.InstanceTypeShardGroup: make(chan any, 1),
 		},
 	}
 
