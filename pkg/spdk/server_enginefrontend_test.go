@@ -14,12 +14,9 @@ import (
 	lhtypes "github.com/longhorn/longhorn-spdk-engine/pkg/types"
 )
 
-// TestEngineFrontendCreateIPFamily calls EngineFrontendCreate while a pending
-// recovery frontend has the same name. A target address of the server family,
-// or any target for the unspecified family, replaces the pending frontend. A
-// target of the other family fails with InvalidArgument, and a failed pod IP
-// lookup for an empty target fails with Internal. Both errors come before the
-// server evicts the pending frontend.
+// TestEngineFrontendCreateIPFamily checks which target addresses
+// EngineFrontendCreate accepts for each server family. A family mismatch or a
+// failed local IP lookup must not evict the pending recovery frontend.
 func (s *TestSuite) TestEngineFrontendCreateIPFamily(c *C) {
 	testCases := map[string]struct {
 		serverFamily  commonnet.IPFamily

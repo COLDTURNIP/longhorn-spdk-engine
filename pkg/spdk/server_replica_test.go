@@ -24,14 +24,17 @@ func (s *TestSuite) TestReplicaBackupCreateUsesServerIPFamily(c *C) {
 	testCases := map[string]struct {
 		serverFamily  commonnet.IPFamily
 		replicaFamily commonnet.IPFamily
+		wantFamily    commonnet.IPFamily
 	}{
 		"IPv4 server with an IPv6 replica": {
 			serverFamily:  commonnet.IPFamilyIPv4,
 			replicaFamily: commonnet.IPFamilyIPv6,
+			wantFamily:    commonnet.IPFamilyIPv4,
 		},
 		"IPv6 server with an IPv4 replica": {
 			serverFamily:  commonnet.IPFamilyIPv6,
 			replicaFamily: commonnet.IPFamilyIPv4,
+			wantFamily:    commonnet.IPFamilyIPv6,
 		},
 	}
 
@@ -65,7 +68,7 @@ func (s *TestSuite) TestReplicaBackupCreateUsesServerIPFamily(c *C) {
 		})
 		c.Assert(grpcstatus.Code(err), Equals, grpccodes.Internal, comment)
 		c.Assert(strings.Contains(err.Error(), errStop.Error()), Equals, true, Commentf("test case: %s: error %v", name, err))
-		c.Assert(gotFamilies, DeepEquals, []commonnet.IPFamily{tc.serverFamily}, comment)
+		c.Assert(gotFamilies, DeepEquals, []commonnet.IPFamily{tc.wantFamily}, comment)
 		c.Assert(srv.backupMap, HasLen, 0, comment)
 	}
 }

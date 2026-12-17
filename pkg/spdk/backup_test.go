@@ -545,8 +545,8 @@ func (s *TestSuite) TestNewBackup(c *C) {
 			portAllocator, err := commonbitmap.NewBitmap(1000, 1000)
 			c.Assert(err, IsNil, Commentf("Test case '%s': unexpected bitmap error", tc.name))
 
-			backup, err := NewBackup(nil, "backup", "volume", "snapshot", commonnet.IPFamilyIPv6,
-				tc.replica, portAllocator, nil)
+			backup, err := NewBackup(nil, "backup", "volume", "snapshot", tc.replica, portAllocator,
+				commonnet.IPFamilyIPv6, nil)
 
 			c.Assert(gotFamilies, DeepEquals, []commonnet.IPFamily{commonnet.IPFamilyIPv6},
 				Commentf("Test case '%s': unexpected pod IP selector families", tc.name))

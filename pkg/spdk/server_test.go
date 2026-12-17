@@ -230,6 +230,14 @@ func (s *TestSuite) TestRecoverEngineFrontendsIPFamily(c *C) {
 				`persisted target address "2001:db8::20"`,
 			},
 		},
+		"other-family path address equal to the target causes one warning": {
+			serverFamily: commonnet.IPFamilyIPv4,
+			targetIP:     "2001:db8::20",
+			pathIP:       "2001:db8::20",
+			wantWarnings: []string{
+				`persisted target address "2001:db8::20"`,
+			},
+		},
 		"other-family path address causes one warning": {
 			serverFamily: commonnet.IPFamilyIPv4,
 			targetIP:     "192.0.2.20",

@@ -29,7 +29,6 @@ import (
 type Shard struct {
 	sync.RWMutex
 
-	ipFamily commonnet.IPFamily
 	// Name is the external identity used end-to-end across the control plane:
 	// Shard CR name, manager -> IM -> SPDK RPC payloads, shardMap key. Format:
 	// <volumeName>-<slotIndex>.
@@ -48,6 +47,8 @@ type Shard struct {
 
 	SizeBytes uint64
 	UUID      string // lvol UUID populated after creation
+
+	ipFamily commonnet.IPFamily
 
 	IP   string
 	Port int32
@@ -99,7 +100,6 @@ func NewShard(volumeName string, slotIndex uint32, lvsName, lvsUUID string, size
 	log = log.WithField("sizeBytes", roundedSize)
 
 	return &Shard{
-		ipFamily:   ipFamily,
 		Name:       name,
 		LvolName:   lvolName,
 		VolumeName: volumeName,
@@ -110,6 +110,8 @@ func NewShard(volumeName string, slotIndex uint32, lvsName, lvsUUID string, size
 		Nqn:        helpertypes.GetNQN(lvolName),
 
 		SizeBytes: roundedSize,
+
+		ipFamily: ipFamily,
 
 		State: types.InstanceStatePending,
 

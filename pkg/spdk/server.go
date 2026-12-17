@@ -39,16 +39,6 @@ type Server struct {
 	diskCreateLock sync.Mutex
 	hotplugActive  atomic.Bool // use atomic.Bool to avoid data races across goroutines.
 
-	// ipFamily is immutable for the lifetime of the InstanceManager process.
-	// It controls the address-family selection of the engines, replicas,
-	// shards, shard groups, and backups that this server creates, and of the
-	// local engine frontend address: the callback address of a replica add
-	// and the fallback target address of a create without a target. It also
-	// controls the family check of engine frontend target addresses. Backing
-	// images do not use it: they always use the unspecified family, because
-	// V2 backing images are no longer maintained (longhorn/longhorn#12237).
-	ipFamily commonnet.IPFamily
-
 	// replicaMapGen is bumped (under Lock) every time replicaMap is mutated
 	// by ReplicaCreate or ReplicaDelete.  verify() captures it in
 	// newVerifyState and compares in applyVerifiedState to detect
@@ -64,6 +54,16 @@ type Server struct {
 
 	spdkClient    *spdkclient.Client
 	portAllocator *commonbitmap.Bitmap
+
+	// ipFamily is immutable for the lifetime of the InstanceManager process.
+	// It controls the address-family selection of the engines, replicas,
+	// shards, shard groups, and backups that this server creates, and of the
+	// local engine frontend address: the callback address of a replica add
+	// and the fallback target address of a create without a target. It also
+	// controls the family check of engine frontend target addresses. Backing
+	// images do not use it: they always use the unspecified family, because
+	// V2 backing images are no longer maintained (longhorn/longhorn#12237).
+	ipFamily commonnet.IPFamily
 
 	diskMap           map[string]*Disk
 	replicaMap        map[string]*Replica
@@ -182,13 +182,13 @@ func NewServer(ctx context.Context, portStart, portEnd int32, ipFamily commonnet
 	}
 
 	s := &Server{
-		ctx:      ctx,
-		ipFamily: ipFamily,
+		ctx: ctx,
 
 		hotplugActive: atomic.Bool{},
 
 		spdkClient:    cli,
 		portAllocator: bitmap,
+		ipFamily:      ipFamily,
 
 		diskMap: map[string]*Disk{},
 
@@ -1307,11 +1307,6 @@ func (s *Server) recoverEngineFrontends(ctx context.Context) {
 		// the same subsystem NQN derived from the volume name).
 		unlockVolumeHost := s.acquireVolumeHostLock(ef.VolumeName)
 
-		// Read spdkClient fresh each iteration — clientReconnect() can
-		// replace s.spdkClient and close the old one concurrently.
-		s.RLock()
-		spdkClient := s.spdkClient
-		s.RUnlock()
 		if err := validateAddressFamily(record.TargetIP, s.ipFamily); err != nil {
 			logrus.WithError(err).Warnf("Engine frontend %s for volume %s has persisted target address %q incompatible with configured IP family %q; recovery continues",
 				record.Name, record.VolumeName, record.TargetIP, s.ipFamily)
@@ -1325,6 +1320,12 @@ func (s *Server) recoverEngineFrontends(ctx context.Context) {
 					record.Name, record.VolumeName, path.TargetIP, s.ipFamily)
 			}
 		}
+
+		// Read spdkClient fresh each iteration — clientReconnect() can
+		// replace s.spdkClient and close the old one concurrently.
+		s.RLock()
+		spdkClient := s.spdkClient
+		s.RUnlock()
 
 		recoverErr := ef.RecoverFromHost(spdkClient)
 

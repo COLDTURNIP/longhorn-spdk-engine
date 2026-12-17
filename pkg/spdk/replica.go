@@ -54,8 +54,7 @@ const (
 type Replica struct {
 	sync.RWMutex
 
-	ctx      context.Context
-	ipFamily commonnet.IPFamily
+	ctx context.Context
 
 	// Head should be the only writable lvol in the regular Replica lvol chain/map.
 	// And it is the last entry of ActiveChain if it is not nil.
@@ -78,6 +77,7 @@ type Replica struct {
 	SpecSize   uint64
 	ActualSize uint64
 
+	ipFamily  commonnet.IPFamily
 	IP        string
 	PortStart int32
 	PortEnd   int32
@@ -320,8 +320,7 @@ func NewReplica(ctx context.Context, replicaName, lvsName, lvsUUID string, specS
 	log = log.WithField("specSize", roundedSpecSize)
 
 	return &Replica{
-		ctx:      ctx,
-		ipFamily: ipFamily,
+		ctx: ctx,
 
 		Name:    replicaName,
 		Alias:   spdktypes.GetLvolAlias(lvsName, replicaName),
@@ -331,6 +330,8 @@ func NewReplica(ctx context.Context, replicaName, lvsName, lvsUUID string, specS
 
 		SpecSize: roundedSpecSize,
 		State:    types.InstanceStatePending,
+
+		ipFamily: ipFamily,
 
 		Head: nil,
 		ActiveChain: []*Lvol{
