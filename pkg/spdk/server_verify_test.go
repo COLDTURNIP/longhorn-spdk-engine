@@ -137,7 +137,7 @@ func (s *TestSuite) TestHandleVerifyErrorBrokenPipe(c *C) {
 	fmt.Println("Testing handleVerifyError with broken pipe error")
 
 	replica := NewReplica(context.Background(), "r1", "disk-a", "uuid-a", 1024, true, commonnet.IPFamilyUnspecified, make(chan interface{}, 1), nil)
-	engine := NewEngine("e1", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, 1024, make(chan interface{}, 1), defaultTestSnapshotMaxCount, commonnet.IPFamilyUnspecified, nil)
+	engine := NewEngine("e1", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, commonnet.IPFamilyUnspecified, 1024, make(chan interface{}, 1), defaultTestSnapshotMaxCount, nil)
 	engineFrontend := NewEngineFrontend("ef1", "e1", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, 1024, 0, 0, make(chan interface{}, 1), nil)
 
 	replica.State = lhtypes.InstanceStateRunning
@@ -215,7 +215,7 @@ func (s *TestSuite) TestHandleVerifyErrorBrokenPipeKeepsStoppedAndError(c *C) {
 	replicaStopped := NewReplica(context.Background(), "r-stopped", "disk-a", "uuid-a", 1024, true, commonnet.IPFamilyUnspecified, make(chan interface{}, 1), nil)
 	replicaStopped.State = lhtypes.InstanceStateStopped
 
-	engineErrored := NewEngine("e-err", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, 1024, make(chan interface{}, 1), defaultTestSnapshotMaxCount, commonnet.IPFamilyUnspecified, nil)
+	engineErrored := NewEngine("e-err", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, commonnet.IPFamilyUnspecified, 1024, make(chan interface{}, 1), defaultTestSnapshotMaxCount, nil)
 	engineErrored.State = lhtypes.InstanceStateError
 
 	engineFrontendRunning := NewEngineFrontend("ef-run", "e-err", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, 1024, 0, 0, make(chan interface{}, 1), nil)
@@ -269,7 +269,7 @@ func (s *TestSuite) TestShardGroupSetErrorState(c *C) {
 	fmt.Println("Testing ShardGroup.SetErrorState transitions and update broadcast")
 
 	sg := NewShardGroup(context.Background(), "sg-1", "vol-1", 4<<20, 2, 1, 64,
-		map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, make(chan interface{}, 1))
+		map[string]*ShardEndpoint{}, commonnet.IPFamilyUnspecified, false, make(chan interface{}, 1))
 	sg.State = lhtypes.InstanceStateRunning
 	sg.SetErrorState()
 	c.Assert(sg.State, Equals, lhtypes.InstanceState(lhtypes.InstanceStateError))
@@ -278,7 +278,7 @@ func (s *TestSuite) TestShardGroupSetErrorState(c *C) {
 	// Stopped and Error states are left untouched, with no broadcast.
 	for _, state := range []lhtypes.InstanceState{lhtypes.InstanceStateStopped, lhtypes.InstanceStateError} {
 		sg := NewShardGroup(context.Background(), "sg-1", "vol-1", 4<<20, 2, 1, 64,
-			map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, make(chan interface{}, 1))
+			map[string]*ShardEndpoint{}, commonnet.IPFamilyUnspecified, false, make(chan interface{}, 1))
 		sg.State = state
 		sg.SetErrorState()
 		c.Assert(sg.State, Equals, state)
@@ -295,10 +295,10 @@ func (s *TestSuite) TestHandleVerifyErrorBrokenPipeMarksShardsAndShardGroups(c *
 	shardStopped.State = lhtypes.InstanceStateStopped
 
 	sgRunning := NewShardGroup(context.Background(), "sg-run", "vol-1", 4<<20, 2, 1, 64,
-		map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, make(chan interface{}, 1))
+		map[string]*ShardEndpoint{}, commonnet.IPFamilyUnspecified, false, make(chan interface{}, 1))
 	sgRunning.State = lhtypes.InstanceStateRunning
 	sgErrored := NewShardGroup(context.Background(), "sg-err", "vol-1", 4<<20, 2, 1, 64,
-		map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, make(chan interface{}, 1))
+		map[string]*ShardEndpoint{}, commonnet.IPFamilyUnspecified, false, make(chan interface{}, 1))
 	sgErrored.State = lhtypes.InstanceStateError
 
 	state := &verifyState{
@@ -337,7 +337,7 @@ func (s *TestSuite) TestNewVerifyStateLockedCopiesMaps(c *C) {
 			"r1": NewReplica(context.Background(), "r1", "disk-a", "uuid-a", 1024, true, commonnet.IPFamilyUnspecified, make(chan interface{}, 1), nil),
 		},
 		engineMap: map[string]*Engine{
-			"e1": NewEngine("e1", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, 1024, make(chan interface{}, 1), defaultTestSnapshotMaxCount, commonnet.IPFamilyUnspecified, nil),
+			"e1": NewEngine("e1", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, commonnet.IPFamilyUnspecified, 1024, make(chan interface{}, 1), defaultTestSnapshotMaxCount, nil),
 		},
 		engineFrontendMap: map[string]*EngineFrontend{
 			"ef1": NewEngineFrontend("ef1", "e1", "vol-a", lhtypes.FrontendSPDKTCPBlockdev, 1024, 0, 0, make(chan interface{}, 1), nil),
@@ -452,9 +452,9 @@ func (s *TestSuite) TestApplyVerifiedStateSkipsConcurrentShardGroupMutation(c *C
 	fmt.Println("Testing applyVerifiedState skips stale shardgroup map overwrite after concurrent mutation")
 
 	sg1 := NewShardGroup(context.Background(), "sg-1", "vol-1", 4<<20, 2, 1, 64,
-		map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, make(chan interface{}, 1))
+		map[string]*ShardEndpoint{}, commonnet.IPFamilyUnspecified, false, make(chan interface{}, 1))
 	replacement := NewShardGroup(context.Background(), "sg-1", "vol-1", 4<<20, 2, 1, 64,
-		map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, make(chan interface{}, 1))
+		map[string]*ShardEndpoint{}, commonnet.IPFamilyUnspecified, false, make(chan interface{}, 1))
 
 	server := &Server{
 		replicaMap: map[string]*Replica{},

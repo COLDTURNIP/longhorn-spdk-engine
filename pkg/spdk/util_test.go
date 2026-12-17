@@ -136,7 +136,7 @@ func (s *TestSuite) TestExtractBackingImageAndDiskUUID(c *C) {
 }
 
 func (s *TestSuite) TestSetReplicaAdderInjectsRealFallback(c *C) {
-	e := NewEngine("test-engine", "test-volume", types.FrontendEmpty, 1, nil, defaultTestSnapshotMaxCount, commonnet.IPFamilyUnspecified, nil)
+	e := NewEngine("test-engine", "test-volume", types.FrontendEmpty, commonnet.IPFamilyUnspecified, 1, nil, defaultTestSnapshotMaxCount, nil)
 
 	firstMock := &MockReplicaAdder{}
 	e.SetReplicaAdder(firstMock)

@@ -21,7 +21,7 @@ const (
 func newShardGroupReuseFixture(state lhtypes.InstanceState) (*Server, *ShardGroup) {
 	updateCh := make(chan interface{}, 1)
 	sg := NewShardGroup(context.Background(), "vol-a", "vol-a", testCachedSpecSize,
-		2, 1, 64, map[string]*ShardEndpoint{}, false, commonnet.IPFamilyUnspecified, updateCh)
+		2, 1, 64, map[string]*ShardEndpoint{}, commonnet.IPFamilyUnspecified, false, updateCh)
 	sg.State = state
 
 	srv := &Server{
